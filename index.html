@@ -89,11 +89,11 @@
     <div class="field">
       <label>Taille de l'image (en pixels)</label>
       <div class="custom on" id="custom">
-        <input id="w" type="number" min="64" max="4096" step="1" placeholder="Largeur px" value="1024" aria-label="Largeur en pixels">
+        <input id="w" type="number" min="16" max="4096" step="1" placeholder="Largeur px" value="1024" aria-label="Largeur en pixels">
         <span>×</span>
-        <input id="h" type="number" min="64" max="4096" step="1" placeholder="Hauteur px" value="1024" aria-label="Hauteur en pixels">
+        <input id="h" type="number" min="16" max="4096" step="1" placeholder="Hauteur px" value="1024" aria-label="Hauteur en pixels">
       </div>
-      <div class="hint">Largeur × hauteur exactes, de 64 à 4096 px. Le modèle génère dans le ratio le plus proche, puis la page recadre et redimensionne à ta taille.</div>
+      <div class="hint">Largeur × hauteur exactes, de 16 à 4096 px. Le modèle génère dans le ratio le plus proche, puis la page recadre et redimensionne à ta taille.</div>
     </div>
 
     <div class="row">
@@ -206,8 +206,8 @@
     if (!prompt) return setStatus("Écris un prompt.", true);
 
     const tw = parseInt(wEl.value, 10), th = parseInt(hEl.value, 10);
-    if (!(tw >= 64 && th >= 64 && tw <= 4096 && th <= 4096))
-      return setStatus("Largeur et hauteur : entre 64 et 4096 px.", true);
+    if (!(tw >= 16 && th >= 16 && tw <= 4096 && th <= 4096))
+      return setStatus("Largeur et hauteur : entre 16 et 4096 px.", true);
     const ratio = closestRatio(tw, th);
     const longSide = Math.max(tw, th);
     const quality = resEl.value === "auto"
