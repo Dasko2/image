@@ -86,40 +86,41 @@
       <textarea id="prompt" placeholder="Ex. : un renard roux en astronaute, flottant devant la Lune, style illustration soignée"></textarea>
     </div>
 
+    <div class="field">
+      <label>Taille de l'image (en pixels)</label>
+      <div class="custom on" id="custom">
+        <input id="w" type="number" min="64" max="4096" step="1" placeholder="Largeur px" value="1024" aria-label="Largeur en pixels">
+        <span>×</span>
+        <input id="h" type="number" min="64" max="4096" step="1" placeholder="Hauteur px" value="1024" aria-label="Hauteur en pixels">
+      </div>
+      <div class="hint">Largeur × hauteur exactes, de 64 à 4096 px. Le modèle génère dans le ratio le plus proche, puis la page recadre et redimensionne à ta taille.</div>
+    </div>
+
     <div class="row">
       <div class="field">
-        <label for="size">Taille</label>
-        <select id="size">
-          <option value="1:1">Carré 1:1</option>
-          <option value="16:9">Paysage 16:9</option>
-          <option value="9:16">Portrait 9:16 (story)</option>
-          <option value="4:3">Paysage 4:3</option>
-          <option value="3:4">Portrait 3:4</option>
-          <option value="3:2">Paysage 3:2</option>
-          <option value="2:3">Portrait 2:3</option>
-          <option value="5:4">5:4</option>
-          <option value="4:5">Portrait 4:5 (Instagram)</option>
-          <option value="21:9">Ultra-large 21:9</option>
-          <option value="custom">Personnalisée (largeur × hauteur)…</option>
+        <label for="preset">Préréglage</label>
+        <select id="preset">
+          <option value="">— choisir pour remplir —</option>
+          <option value="1024x1024">Carré 1024 × 1024</option>
+          <option value="1080x1080">Instagram carré 1080 × 1080</option>
+          <option value="1080x1350">Instagram portrait 1080 × 1350</option>
+          <option value="1080x1920">Story / Reel 1080 × 1920</option>
+          <option value="1920x1080">Full HD 1920 × 1080</option>
+          <option value="3840x2160">4K 3840 × 2160</option>
+          <option value="1200x630">Aperçu réseaux sociaux 1200 × 630</option>
+          <option value="1500x500">Bannière X/Twitter 1500 × 500</option>
+          <option value="512x512">Icône 512 × 512</option>
         </select>
       </div>
       <div class="field">
-        <label for="res">Résolution de génération</label>
+        <label for="res">Qualité de génération</label>
         <select id="res">
+          <option value="auto">Auto (selon la taille)</option>
           <option value="1K">1K</option>
           <option value="2K">2K</option>
           <option value="4K">4K</option>
         </select>
       </div>
-    </div>
-
-    <div class="custom" id="custom">
-      <input id="w" type="number" min="64" max="8192" step="1" placeholder="Largeur px" value="1200">
-      <span>×</span>
-      <input id="h" type="number" min="64" max="8192" step="1" placeholder="Hauteur px" value="630">
-    </div>
-    <div class="hint" id="customHint" style="display:none">
-      Le modèle génère dans le ratio le plus proche, puis la page recadre et redimensionne à la taille exacte demandée.
     </div>
 
     <div class="actions" style="margin-top:16px">
@@ -143,7 +144,7 @@
   const RATIOS = [[1,1],[16,9],[9,16],[4,3],[3,4],[3,2],[2,3],[5,4],[4,5],[21,9]];
 
   const $ = id => document.getElementById(id);
-  const keyEl = $("key"), promptEl = $("prompt"), sizeEl = $("size"), resEl = $("res");
+  const keyEl = $("key"), promptEl = $("prompt"), resEl = $("res"), presetEl = $("preset");
   const wEl = $("w"), hEl = $("h"), goEl = $("go"), statusEl = $("status");
 
   try { keyEl.value = localStorage.getItem("gemini_key") || ""; } catch (e) {}
@@ -154,10 +155,10 @@
     $("toggleKey").textContent = show ? "Masquer" : "Afficher";
   });
 
-  sizeEl.addEventListener("change", () => {
-    const custom = sizeEl.value === "custom";
-    $("custom").classList.toggle("on", custom);
-    $("customHint").style.display = custom ? "block" : "none";
+  presetEl.addEventListener("change", () => {
+    if (!presetEl.value) return;
+    const [pw, ph] = presetEl.value.split("x");
+    wEl.value = pw; hEl.value = ph;
   });
 
   function setStatus(msg, isError) {
@@ -204,13 +205,14 @@
     if (!key) return setStatus("Renseigne ta clé API Gemini.", true);
     if (!prompt) return setStatus("Écris un prompt.", true);
 
-    let ratio = sizeEl.value, tw = 0, th = 0;
-    if (ratio === "custom") {
-      tw = parseInt(wEl.value, 10); th = parseInt(hEl.value, 10);
-      if (!(tw >= 64 && th >= 64 && tw <= 8192 && th <= 8192))
-        return setStatus("Largeur et hauteur : entre 64 et 8192 px.", true);
-      ratio = closestRatio(tw, th);
-    }
+    const tw = parseInt(wEl.value, 10), th = parseInt(hEl.value, 10);
+    if (!(tw >= 64 && th >= 64 && tw <= 4096 && th <= 4096))
+      return setStatus("Largeur et hauteur : entre 64 et 4096 px.", true);
+    const ratio = closestRatio(tw, th);
+    const longSide = Math.max(tw, th);
+    const quality = resEl.value === "auto"
+      ? (longSide <= 1024 ? "1K" : longSide <= 2048 ? "2K" : "4K")
+      : resEl.value;
 
     try { localStorage.setItem("gemini_key", key); } catch (e) {}
 
@@ -227,7 +229,7 @@
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
             responseModalities: ["TEXT", "IMAGE"],
-            imageConfig: { aspectRatio: ratio, imageSize: resEl.value }
+            imageConfig: { aspectRatio: ratio, imageSize: quality }
           }
         })
       });
@@ -250,11 +252,8 @@
       }
 
       let src = `data:${imgPart.inlineData.mimeType || "image/png"};base64,${imgPart.inlineData.data}`;
-      let meta = `Ratio ${ratio} · génération ${resEl.value}`;
-      if (tw && th) {
-        src = await fitTo(src, tw, th);
-        meta = `${tw} × ${th} px (recadré depuis ${ratio}, génération ${resEl.value})`;
-      }
+      src = await fitTo(src, tw, th);
+      const meta = `${tw} × ${th} px (généré en ${quality}, ratio ${ratio})`;
 
       $("img").src = src;
       $("meta").textContent = meta;
